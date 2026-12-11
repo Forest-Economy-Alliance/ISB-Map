@@ -38,7 +38,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-o
 </style>
 <header class="top">
   <svg class="mark" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#c8102e"/><path d="M17 7c-4.4 0-8 3.4-8 7.8 0 5.6 8 12.2 8 12.2s8-6.6 8-12.2C25 10.4 21.4 7 17 7z" fill="#fff"/><circle cx="17" cy="15" r="3.2" fill="#f5b800"/></svg>
-  <div><h1 id="evName">Forest Futures Summit</h1><small>ISB Hyderabad · campus map</small></div>
+  <div><h1 id="evName">Campus map</h1><small id="evSub">ISB Hyderabad · campus map</small></div>
   <div class="chip" id="chip" role="status"><i></i><span>Finding you…</span></div>
 </header>
 
@@ -118,6 +118,19 @@ body.sat .attr,#satwrap .attr{display:block}
 .rc ol{margin:6px 0 0;padding-inline-start:20px}
 .rc ol li{margin:6px 0}
 .rc ol small{display:block;opacity:.85}
+.rc.arrived{background:#0f7a3d}
+.rc.arrived .row button{color:#0f7a3d}
+.inn{margin-top:12px;background:#fff;color:#1b1416;border-radius:12px;padding:12px}
+.inn[hidden]{display:none}
+.inn h4{margin:0 0 6px;font-size:13px;font-weight:700;color:#6b6062}
+.inn .fl{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.inn .fl b{background:var(--sun);color:#1b1416;border-radius:8px;padding:3px 10px;font-size:16px;font-weight:800;white-space:nowrap}
+.inn .fl span{font-weight:700;font-size:16px}
+.inn ol{margin:10px 0 0;padding-inline-start:20px;font-size:15px}
+.inn ol li{margin:5px 0}
+.inn .also{margin-top:12px;padding-top:10px;border-top:1px solid #ece6e6;font-size:14px}
+.inn .also p{margin:4px 0;color:#1b1416}
+.inn .also small{color:#6b6062}
 .rc .row{display:flex;gap:8px;margin-top:12px}
 .rc .row button{flex:1;min-height:44px;border-radius:10px;border:0;background:#fff;color:var(--red);font-weight:700}
 .rc .row button.ghost{background:#ffffff26;color:#fff}
@@ -125,6 +138,9 @@ body.sat .attr,#satwrap .attr{display:block}
 .tabs button{flex:1;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:15px}
 .tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .note{font-size:13px;color:var(--mute);padding:6px 16px 0}
+.note[hidden],.pv[hidden]{display:none}
+.pv{margin:10px 14px 0;padding:10px 12px;border-radius:10px;background:var(--sun);color:#1b1416;font-size:14px;font-weight:600}
+.pv a{color:#1b1416}
 .list{list-style:none;margin:0;padding:6px 14px 20px}
 .ev{display:grid;grid-template-columns:64px minmax(0,1fr);gap:4px 12px;padding:12px 10px;border-radius:12px;border:0;background:none;width:100%;text-align:start}
 .ev:hover,.ev.sel{background:var(--card)}
@@ -143,6 +159,7 @@ body.sat .attr,#satwrap .attr{display:block}
     <div class="k" id="rcK">Route to</div>
     <h2 id="rcH"></h2>
     <div class="big"><b id="rcD"></b><span id="rcS"></span></div>
+    <div class="inn" id="inn" hidden></div>
     <div class="nx" id="nx" hidden><svg id="nxI" viewBox="0 0 36 36"></svg><div><b id="nxT"></b><span id="nxL"></span></div></div>
     <details id="steps" hidden><summary id="stepsSum">All steps</summary><ol id="stepsOl"></ol></details>
     <div class="row"><button id="rcFit">Show whole route</button><button class="ghost" id="rcX">Clear</button></div>
@@ -186,69 +203,31 @@ body.sat .attr,#satwrap .attr{display:block}
     <button role="tab" id="tEv" aria-selected="true">Schedule</button>
     <button role="tab" id="tPl" aria-selected="false">Places</button>
   </div>
-  <p class="note" id="note">Sample schedule — replace with your event's sessions.</p>
+  <p class="pv" id="pv" hidden>Preview of unsaved admin changes — only visible on this device. <a href="admin.html">Back to admin</a></p>
+  <p class="note" id="note" hidden></p>
   <ul class="list" id="list"></ul>
 </aside>
 </main>
 
+<script src="event-data.js"></script>
 <script>
 {
 /* ===================== CONFIG — edit for your event ===================== */
-const EVENT_NAME = "Forest Futures Summit";
-// Paste the output of the setup panel (open the page with #setup) here:
-const CALIBRATION = null; // {pts:[{px:[x,y],ll:[lat,lng]}, ...]}
+// Lines the drawn map up with real GPS coordinates. First pass made from satellite imagery
+// (about 8 m typical error around the Academic Centre). To refine it on site, open the page with
+// #setup, add pairs with "Use my GPS" while standing at known spots, and paste the new config here.
+const CALIBRATION = {pts:[{px:[997,871],ll:[17.4352782,78.3398473]},{px:[1175,872],ll:[17.4350991,78.340947]},{px:[995,644],ll:[17.4365731,78.3398473]},{px:[995,1100],ll:[17.433922,78.3398473]},{px:[767,872],ll:[17.4351759,78.3387208]},{px:[581,875],ll:[17.4355853,78.3376479]},{px:[503,712],ll:[17.4365577,78.3372188]}]};
 const CAMPUS = [17.4326, 78.3410]; // centre used to open the satellite view
 const TILE_URL = (z,x,y)=>`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
 
-// Venues: pin = marker position on the drawn map; doors = road nodes you walk to.
-const VENUES = [
-  {id:"ac",  code:"AC9",name:"Academic Centre (atrium, AC9)", pin:[997,871], doors:["h9"]},
-  {id:"ac1", code:"AC1",name:"AC1 lecture hall", pin:[1081,872], doors:["h1"]},
-  {id:"ac2", code:"AC2",name:"AC2 lecture hall", pin:[1061,800], doors:["h2"]},
-  {id:"ac3", code:"AC3",name:"AC3 lecture hall", pin:[999,800],  doors:["h3"]},
-  {id:"ac4", code:"AC4",name:"AC4 lecture hall", pin:[932,800],  doors:["h4"]},
-  {id:"ac5", code:"AC5",name:"AC5 lecture hall", pin:[913,872],  doors:["h5"]},
-  {id:"ac6", code:"AC6",name:"AC6 lecture hall", pin:[927,941],  doors:["h6"]},
-  {id:"ac7", code:"AC7",name:"AC7 lecture hall", pin:[998,941],  doors:["h7"]},
-  {id:"ac8", code:"AC8",name:"AC8 lecture hall", pin:[1057,941], doors:["h8"]},
-  {id:"c1",  code:"1",  name:"Cricket Ground", pin:[660,395], doors:["crk"]},
-  {id:"c2",  code:"2",  name:"I-Venture@ISB & dlabs", pin:[918,305], doors:["pf"]},
-  {id:"c3",  code:"3",  name:"Sports Arena (3)", pin:[503,712], doors:["d3"]},
-  {id:"c4",  code:"4",  name:"Sports Arena (4)", pin:[597,716], doors:["d4"]},
-  {id:"c5",  code:"5",  name:"Sports Arena (5)", pin:[681,728], doors:["d5"]},
-  {id:"c6",  code:"6",  name:"Co 2002 Lounge", pin:[1022,703], doors:["d6"]},
-  {id:"c7",  code:"7",  name:"Amphitheatre", pin:[1232,715], doors:["d7"]},
-  {id:"c10", code:"10", name:"Swimming Pool", pin:[581,875], doors:["d10"]},
-  {id:"c11", code:"11", name:"08 Lounge", pin:[698,1321], doors:["d11"]},
-  {id:"rc",  code:"RC", name:"Recreation Centre", pin:[662,868], doors:["rcD"]},
-  {id:"ab",  code:"AB", name:"Admin Block", pin:[665,950], doors:["abD"]},
-  {id:"moec",code:"MOEC",name:"Motilal Oswal EC", pin:[975,1152], doors:["moec"]},
-  {id:"lake",code:"L",  name:"Lakeside", pin:[1020,1300], doors:["lk2","dam"]},
-  {id:"eh",  code:"EH", name:"Executive Housing", pin:[998,553], doors:["ehD"]},
-  {id:"eh2", code:"EH2",name:"Executive Housing 2", pin:[768,1428], doors:["eh2"]},
-  {id:"vf",  code:"VF", name:"Visiting Faculty Housing", pin:[1000,437], doors:["vf"]},
-  {id:"sv1", code:"SV1",name:"Student Village 1", pin:[1360,670], doors:["sv1"]},
-  {id:"sv2", code:"SV2",name:"Student Village 2", pin:[672,590], doors:["sv2"]},
-  {id:"sv3", code:"SV3",name:"Student Village 3", pin:[657,1153], doors:["sv3"]},
-  {id:"sv4", code:"SV4",name:"Student Village 4", pin:[1312,1157], doors:["sv4"]},
-  {id:"ht",  code:"HT", name:"Housing Tower", pin:[320,907], doors:["ht"]},
-  {id:"park",code:"P",  name:"Parking", pin:[1390,835], doors:["park"]},
-  {id:"gate",code:"G",  name:"Main Gate", pin:[1650,725], doors:["gate"]},
-];
-
-// Sample schedule (today). id is used for deep links: page#keynote
-const EVENTS = [
-  {id:"reg",     s:"08:30",e:"09:30",title:"Registration & breakfast",  v:"ac"},
-  {id:"keynote", s:"09:30",e:"10:30",title:"Opening keynote",            v:"ac2"},
-  {id:"track-a", s:"10:45",e:"12:15",title:"Track A · AI for forests",   v:"ac5"},
-  {id:"track-b", s:"10:45",e:"12:15",title:"Track B · Geospatial lab",   v:"ac7"},
-  {id:"lunch",   s:"12:30",e:"13:30",title:"Lunch",                       v:"c6"},
-  {id:"expo",    s:"13:30",e:"15:00",title:"Demo expo",                   v:"moec"},
-  {id:"startups",s:"15:00",e:"16:00",title:"Startup showcase",            v:"c2"},
-  {id:"panel",   s:"16:15",e:"17:00",title:"Closing panel",               v:"c7"},
-  {id:"cricket", s:"17:30",e:"19:00",title:"Friendly cricket match",      v:"c1"},
-  {id:"dinner",  s:"19:30",e:"21:30",title:"Dinner by the lake",          v:"c11"},
-];
+// Event name, dates, sessions and venues live in event-data.js (edit them with admin.html).
+// Open the map with ?preview to see the unpublished draft saved by admin.html on this device.
+const PREVIEW=/[?&]preview\b/.test(location.search);
+const DATA=(()=>{let d=window.EVENT_DATA;if(PREVIEW)try{const p=JSON.parse(localStorage.getItem("isbmap.draft"));if(p)d=p}catch(e){}return d||{}})();
+const EVENT_NAME=DATA.name||"Campus map";
+const VENUES=(DATA.venues||[]).filter(v=>!v.hidden&&Array.isArray(v.pin));
+const BUILDINGS=DATA.buildings||{};
+const EVENTS=(DATA.sessions||[]).filter(e=>e.v&&e.s&&e.e&&VENUES.some(v=>v.id===e.v));
 
 /* Road network traced from the campus map (map pixel coordinates). */
 const N = {
@@ -268,8 +247,12 @@ const N = {
   d7:[1205,728],n1:[935,662],n2:[968,745],d6:[1022,728],n3:[1100,745],
   sw1:[870,1140],sw2:[822,1152],sv3:[770,1125],s3:[767,1320],d11:[735,1320],s4:[712,1487],d12:[680,1487],s5:[695,1535],d15:[650,1685],
   d14:[730,1540],s7:[920,1552],dam:[915,1495],s8:[1000,1548],s9:[1100,1525],s10:[1160,1460],s11:[1168,1405],d13:[1142,1385],
-  lk1:[800,1345],lk2:[890,1362],eh2:[770,1398],
-  moec:[975,1122],se1:[1140,1150],sv4:[1222,1170],
+  eh2:[752,1405],dEH:[734,1405], // EH2 is reached straight off the road to the 08 Lounge (the old lake road is gone)
+  moec:[975,1122],sv4:[1222,1170],
+  // SV4 road: own junction on the ring, south-east of the Academic Centre, down to the SV4 roundabout
+  n4a:[1162,1110],n4b:[1170,1163],
+  // road behind MOEC: own junction on the ring, down MOEC's east side, west behind it to the road to the 08 Lounge
+  mE1:[1090,1200],mS1:[1075,1215],mW:[801,1215],
 };
 const CH = [ // chains of connected nodes; "R@x,y" = nearest point on the ring road
   ["q1","qN","q2","qE","q3","qS","q4","qW","q1"],["h9","qN"],["h9","qE"],["h9","qS"],["h9","qW"],
@@ -285,23 +268,25 @@ const CH = [ // chains of connected nodes; "R@x,y" = nearest point on the ring r
   ["sv2s","sv2m","w1"],["sv2","sv2s"],
   ["ehD","R@995,644"],["R@1080,648","j8","j9","sv1"],["sv1","sv1a","sv1b","sv1c"],
   ["d7","R@1185,745"],["R@935,662","n1","n2","acN"],["n2","acNW"],["n2","d6","n3","acN"],["n3","acNE"],["n3","R@1130,690"],
-  ["R@915,1095","sw1","sw2","sv3"],["sw2","s3","s4","s5","d15"],["d11","s3"],["d12","s4"],
+  ["R@915,1095","sw1","sw2","sv3"],["sw2","mW","s3","dEH","s4","s5","d15"],["d11","s3"],["d12","s4"],
   ["s5","d14","s7","s8","s9","s10","s11","d13"],["s7","dam"],
-  ["s3","lk1","lk2"],["lk1","eh2"],
-  ["moec","R@985,1100"],["R@1060,1095","se1","sv4"],
+  ["eh2","dEH"],
+  ["moec","R@985,1100"],["R@1160,1046","n4a","n4b","sv4"],["R@1090,1094","mE1","mS1","mW"],
 ];
 
 // Extra things to point out on the way (not destinations)
 const EXTRA_LANDMARKS = [
   {name:"Water Treatment Plant",pin:[492,887]},{name:"Electrical Substation",pin:[210,795]},
   {name:"Waste Processing Unit",pin:[640,1487]},{name:"Nursery",pin:[730,1572]},{name:"Sewage Treatment Plant",pin:[1142,1372]},
-  {name:"Pilot Tank",pin:[648,1690]},{name:"the lake",pin:[1000,1330]},{name:"Service Gate",pin:[1630,930]},
+  {name:"Pilot Tank",pin:[648,1690]},{name:"Service Gate",pin:[1630,930]},
 ];
-const JUNCTIONS = {sv1:"the SV1 roundabout",sv2:"the SV2 roundabout",sv3:"the SV3 roundabout",sv4:"the SV4 roundabout",wRB:"the RC roundabout",eRB:"the AC east roundabout",park:"the parking",j4:"the cricket ground junction",gate:"the Main Gate",aT:"the EMIC loop",a2:"the EMIC loop",a3:"the EMIC loop",acN:"the AC north entrance",acNW:"the AC north-west entrance",acNE:"the AC north-east entrance",acE:"the AC east entrance",acW:"the AC west entrance",acS1:"the AC south entrance",acS2:"the AC south entrance",q1:"the courtyard corridor",q2:"the courtyard corridor",q3:"the courtyard corridor",q4:"the courtyard corridor",qN:"the courtyard corridor",qE:"the courtyard corridor",qS:"the courtyard corridor",qW:"the courtyard corridor"};
+const JUNCTIONS = {sv1:"the SV1 roundabout",sv2:"the SV2 roundabout",sv3:"the SV3 roundabout",sv4:"the SV4 roundabout",wRB:"the RC roundabout",eRB:"the AC east roundabout",park:"the parking",j4:"the cricket ground junction",gate:"the Main Gate",aT:"the EMIC loop",a2:"the EMIC loop",a3:"the EMIC loop",acN:"the AC north entrance",acNW:"the AC north-west entrance",acNE:"the AC north-east entrance",acE:"the AC east entrance",acW:"the AC west entrance",acS1:"the AC south entrance",acS2:"the AC south entrance",q1:"the courtyard corridor",q2:"the courtyard corridor",q3:"the courtyard corridor",q4:"the courtyard corridor",qN:"the courtyard corridor",qE:"the courtyard corridor",qS:"the courtyard corridor",qW:"the courtyard corridor",j1:"the road between SV2 and EH",j2:"the junction by EH",j3:"the road north to the cricket ground",sw2:"the fork south of SV3",s3:"the 08 Lounge junction",s7:"the dam path",mE1:"the road behind MOEC",mW:"the road behind MOEC",n4a:"the road to SV4",e1:"the parking road"};
 const RC = [995,872], RR = 228, RING_N = 72;
 const MPP_DEFAULT = 0.9; // metres per map pixel until set up (rough)
 const WALK = 1.25;       // metres per second
 const OFF_PATH_M = 30;   // further than this from any path = off track
+const ARRIVE_M = 25;     // this close to a venue's door or pin = arrived
+const WEAK_GPS_M = 60;   // GPS fixes less accurate than this don't trigger arrival
 
 /* ===================== graph ===================== */
 const P = {...N}, adj = {};
@@ -317,6 +302,8 @@ const isCurve=id=>isRing(id)||/^a[LR1-4T]$/.test(id||"");
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]], len=v=>Math.hypot(v[0],v[1]), cross=(a,b)=>a[0]*b[1]-a[1]*b[0], dot=(a,b)=>a[0]*b[0]+a[1]*b[1];
 
 function snap(pt){let best=null;for(const[a,b]of EDGES){const A=P[a],B=P[b],dx=B[0]-A[0],dy=B[1]-A[1],L=dx*dx+dy*dy;let t=L?((pt[0]-A[0])*dx+(pt[1]-A[1])*dy)/L:0;t=Math.max(0,Math.min(1,t));const q=[A[0]+t*dx,A[1]+t*dy],d=Math.hypot(q[0]-pt[0],q[1]-pt[1]);if(!best||d<best.d)best={a,b,q,d}}return best}
+// Venues added in admin.html have no doors yet: walk to the nearest point of the road network.
+for(const v of VENUES)if(!Array.isArray(v.doors)||!v.doors.length||v.doors.some(d=>!adj[d])){const s=snap(v.pin);v.doors=s?[len(sub(s.q,P[s.a]))<=len(sub(s.q,P[s.b]))?s.a:s.b]:[]}
 function route(from,venue){
   const s=snap(from);if(!s)return null;
   const dist={},prev={},done=new Set(),goal=new Set(venue.doors),Q=[];
@@ -363,7 +350,9 @@ function buildSteps(r){
       if(pv&&cum[i]-pv.at<70){if(!pv.merged){pv.txt+=`, then ${txt.charAt(0).toLowerCase()+txt.slice(1)}`;pv.kind=kind;pv.merged=1}}
       else ev.push({i,at:cum[i],txt,kind})}
   }
-  const steps=[{i:0,at:0,txt:"Start walking along the path",kind:"straight"},...ev,{i:n-1,at:cum[n-1],txt:`Arrive at ${r.venue.name}`+(n>2?(()=>{const d=sub(pts[n-2],pts[Math.max(0,n-3)]),c=cross(d,sub(pts[n-1],pts[n-2]));return Math.abs(c)>len(d)*4?` — it’s on your ${c>0?"right":"left"}`:""})():""),kind:"arrive"}];
+  const here=placeName("",r.from);
+  const toward=(()=>{for(let i=1;i<n-1;i++){if(len(sub(pts[i],pts[0]))<40)continue;const nm=placeName(ids[i],pts[i]);if(nm&&nm!==here&&!nm.startsWith("on "))return nm.replace(/^by /,"")}return r.venue.name})();
+  const steps=[{i:0,at:0,txt:(r.off*mpp()>15?"Walk to the nearest path, then head":"Head")+` toward ${toward}`,kind:"straight"},...ev,{i:n-1,at:cum[n-1],txt:`Arrive at ${r.venue.name}`+(n>2?(()=>{const d=sub(pts[n-2],pts[Math.max(0,n-3)]),c=cross(d,sub(pts[n-1],pts[n-2]));return Math.abs(c)>len(d)*4?` — it’s on your ${c>0?"right":"left"}`:""})():""),kind:"arrive"}];
   for(let k=0;k<steps.length-1;k++){const lm=sideLandmarks(pts,steps[k].i,steps[k+1].i,r.venue.id);steps[k].lm=lm;steps[k].leg=steps[k+1].at-steps[k].at}
   return steps;
 }
@@ -406,10 +395,14 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const VB={x:100,y:150,w:1730,h:1640}, SV={x:-1300,y:-1100,w:2600,h:2200};
 const OS=merc(CAMPUS);
 let me=null,meAcc=0,manual=false,sel=null,mode="",tab="ev",layer="map",heading=null,gpsFix=null,lastR=null,tileFail=false;
-let pickM=null,pickS=null;
-$("evName").textContent=EVENT_NAME;
+let pickM=null,pickS=null,arrivedAt=null,follow=true,firstFix=true;const greeted=new Set();
+$("evName").textContent=EVENT_NAME;document.title=EVENT_NAME+" · campus map";
+if(DATA.subtitle)$("evSub").textContent=DATA.subtitle;
+if(DATA.note)$("note").textContent=DATA.note;
+$("pv").hidden=!PREVIEW;
+if(!window.EVENT_DATA)setTimeout(()=>toast("event-data.js is missing — upload it next to this page"),500);
 const venue=id=>VENUES.find(v=>v.id===id);
-const k=()=>Math.max(.55,Math.min(2.2,VB.w/1100));
+const k=()=>VB.w/(svg.clientWidth||1100); // map units per screen pixel: pins and the "you" dot stay the same size on screen at any zoom
 function toSvg(el,cx,cy){const p=el.createSVGPoint();p.x=cx;p.y=cy;return p.matrixTransform(el.getScreenCTM().inverse())}
 
 /* ===================== satellite tiles ===================== */
@@ -470,8 +463,11 @@ function gestures(el,V,apply,onTap,min,max){
 }
 
 /* ===================== drawing ===================== */
-function evNow(){const now=new Date();const at=t=>{const[h,m]=t.split(":").map(Number);const d=new Date();d.setHours(h,m,0,0);return d};
-  const L=EVENTS.map(e=>({...e,S:at(e.s),E:at(e.e)})).sort((a,b)=>a.S-b.S);
+// A session runs on its own date, else the event date, else every day (handy for testing).
+const dayOf=e=>e.date||DATA.date||"";
+const dayLbl=e=>{const d=dayOf(e);if(!d)return"";const t=new Date(d+"T00:00:00"),n=new Date();if(t.toDateString()===n.toDateString())return"";return t.toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"})};
+function evNow(){const now=new Date();const at=(t,day)=>{const[h,m]=t.split(":").map(Number);const d=day?new Date(day+"T00:00:00"):new Date();d.setHours(h,m,0,0);return d};
+  const L=EVENTS.map(e=>({...e,S:at(e.s,dayOf(e)),E:at(e.e,dayOf(e))})).sort((a,b)=>a.S-b.S);
   const nextS=L.filter(e=>e.S>now).map(e=>+e.S)[0];
   L.forEach(e=>e.st=e.S<=now&&now<e.E?"now":e.E<=now?"done":+e.S===nextS?"next":"later");return L}
 function drawPins(){
@@ -501,6 +497,14 @@ function update(fit){
   $("rc").hidden=false;$("rcH").textContent=v.name;
   const evs=evNow().filter(e=>e.v===v.id&&e.st!=="done");
   $("nx").hidden=true;$("steps").hidden=true;
+  const here=!!(me&&arrivedAt===v.id);$("rc").classList.toggle("arrived",here);
+  if(here){const ev=evs[0];lastR=null;
+    // In a building with several halls, keep drawing the corridor route to the right hall.
+    drawRoute(v.b&&len(sub(me,v.pin))*mpp()>ARRIVE_M?route(me,v):null);drawPins();
+    $("rcK").textContent="You’ve arrived";$("rcH").textContent=ev?ev.title:v.name;
+    $("rcD").textContent=ev?(ev.st==="now"?"Happening now":`Starts ${ev.s}`):"";$("rcS").textContent=ev?v.name:"";
+    renderInn(v,ev,true);if(fit)fitTo([v.pin,me],200);return}
+  renderInn(v,evs[0],false);
   if(!me){$("rcK").textContent=evs.length?`${evs[0].s} · ${evs[0].title}`:"Selected place";$("rcD").textContent="Where are you?";$("rcS").textContent="Turn on location, or tap the pin button and then your spot on the map.";drawRoute(null);drawPins();if(fit)fitTo([v.pin],260);return}
   const r=route(me,v);lastR=r;drawRoute(r);drawPins();
   if(!r){$("rcD").textContent="No route found";$("rcS").textContent="";return}
@@ -515,17 +519,50 @@ function update(fit){
   $("stepsOl").innerHTML=st.map(s=>`<li>${esc(s.txt)}${s.leg?` <small>then ${ap}${fmtM(s.leg*mpp())}${lmText(s.lm)?" · "+esc(lmText(s.lm)):""}</small>`:""}</li>`).join("");
   if(fit)fitTo([...r.pts,me]);
 }
-function select(id,fit=true){sel=id;update(fit);renderList();if(innerWidth<=820&&fit)$("wrap").scrollIntoView({behavior:"smooth",block:"start"})}
-$("rcX").onclick=()=>{sel=null;update();renderList();try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}};
+/* ===================== arrival & indoor directions ===================== */
+const sameBldg=(a,b)=>!!(a&&b&&(a.id===b.id||(a.b&&a.b===b.b)));
+function atVenue(v,p,slack=0){
+  const b=v.b&&BUILDINGS[v.b];if(b&&Array.isArray(b.area)&&b.area.length===4){const a=b.area,m=slack/mpp();if(p[0]>=a[0]-m&&p[0]<=a[2]+m&&p[1]>=a[1]-m&&p[1]<=a[3]+m)return true}
+  return Math.min(len(sub(p,v.pin)),...v.doors.map(n=>len(sub(p,P[n]))))*mpp()<=ARRIVE_M+slack;
+}
+function renderInn(v,ev,arrived){
+  const floor=(ev&&ev.floor)||v.floor||"",room=(ev&&ev.room)||"",steps=(ev&&ev.inside)||v.inside||[];
+  const others=arrived?evNow().filter(e=>e.st!=="done"&&(!ev||e.id!==ev.id)&&sameBldg(venue(e.v),v)):[];
+  if(!floor&&!room&&!steps.length&&!others.length){$("inn").hidden=true;return}
+  let h=(floor||room)?`<h4>${arrived?"Where to go inside":"When you get there"}</h4><div class="fl">${floor?`<b>${esc(floor)}</b>`:""}${room?`<span>${esc(room)}</span>`:""}</div>`:"";
+  if(arrived&&steps.length)h+=`<ol>${steps.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>`;
+  if(others.length)h+=`<div class="also"><h4>Also in this building today</h4>${others.map(e=>`<p><b>${esc(e.s)}</b> ${esc(e.title)} <small>· ${esc([e.floor,e.room||venue(e.v).name].filter(Boolean).join(" · "))}</small></p>`).join("")}</div>`;
+  $("inn").innerHTML=h;$("inn").hidden=false;
+}
+function announce(v){
+  const ev=evNow().find(e=>e.v===v.id&&e.st!=="done");
+  toast(`You’ve arrived${ev?` · ${[ev.room||v.name,ev.floor].filter(Boolean).join(", ")}`:` at ${v.name}`}${innerWidth<=820?" — directions below":""}`);
+  try{navigator.vibrate&&navigator.vibrate([120,60,120])}catch(e){}
+}
+function checkArrival(){
+  if(!me){arrivedAt=null;return}
+  if(arrivedAt){const v=venue(arrivedAt);if(!v||!atVenue(v,me,40))arrivedAt=null} // leave the latch only once well away (indoor GPS jumps)
+  if(meAcc>WEAK_GPS_M)return;
+  if(sel){const v=venue(sel);if(arrivedAt!==sel&&v&&atVenue(v,me)){arrivedAt=sel;announce(v)}return}
+  // No destination picked: walking up to a venue with a session still to come opens its card once.
+  for(const e of evNow()){if(e.st==="done")continue;const v=venue(e.v);
+    if(v&&atVenue(v,me)){const key=v.b||v.id;if(!greeted.has(key)){greeted.add(key);sel=v.id;arrivedAt=v.id;announce(v);renderList()}break}}
+}
+function keepInView(){if(!me)return;const mx=VB.w*.2,my=VB.h*.2;
+  if(me[0]<VB.x+mx||me[0]>VB.x+VB.w-mx||me[1]<VB.y+my||me[1]>VB.y+VB.h-my){VB.x=me[0]-VB.w/2;VB.y=me[1]-VB.h/2;applyVB()}}
+function centerOn(p,w=700){w=Math.min(VB.w,w);VB.h*=w/VB.w;VB.w=w;VB.x=p[0]-w/2;VB.y=p[1]-VB.h/2;applyVB()}
+
+function select(id,fit=true){sel=id;const v=venue(id);if(me&&v&&meAcc<=WEAK_GPS_M&&atVenue(v,me))arrivedAt=id;update(fit);renderList();if(innerWidth<=820&&fit)$("wrap").scrollIntoView({behavior:"smooth",block:"start"})}
+$("rcX").onclick=()=>{sel=null;arrivedAt=null;update();renderList();try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}};
 $("rcFit").onclick=()=>{if(lastR&&me)fitTo([...lastR.pts,me]);else if(sel)fitTo([venue(sel).pin],260)};
 
 /* ===================== list ===================== */
 function renderList(){
   if(tab==="ev"){
-    $("note").hidden=false;const L=evNow();let html="",last="";
-    for(const e of L){const sec=e.st==="done"?"Earlier today":e.st==="now"?"Happening now":"Coming up";if(sec!==last){html+=`<li class="sec">${sec}</li>`;last=sec}
+    $("note").hidden=!DATA.note;const L=evNow();let html="",last="";
+    for(const e of L){const sec=e.st==="done"?"Earlier":e.st==="now"?"Happening now":"Coming up";if(sec!==last){html+=`<li class="sec">${sec}</li>`;last=sec}
       const v=venue(e.v),tag=e.st==="now"?`<span class="tag now">Now</span>`:e.st==="next"?`<span class="tag next">Next</span>`:"";
-      html+=`<li><button class="ev ${e.st==="done"?"done":""} ${sel===e.v?"sel":""}" data-v="${esc(e.v)}" data-e="${esc(e.id)}"><span class="t">${esc(e.s)}<small>to ${esc(e.e)}</small></span><span><h3>${tag}${esc(e.title)}</h3><p>${esc(v?v.name:"")}</p></span></button></li>`}
+      html+=`<li><button class="ev ${e.st==="done"?"done":""} ${sel===e.v?"sel":""}" data-v="${esc(e.v)}" data-e="${esc(e.id)}"><span class="t">${esc(e.s)}<small>to ${esc(e.e)}</small>${dayLbl(e)?`<small>${esc(dayLbl(e))}</small>`:""}</span><span><h3>${tag}${esc(e.title)}</h3><p>${esc([v?v.name:"",e.floor].filter(Boolean).join(" · "))}</p></span></button></li>`}
     $("list").innerHTML=html;
   }else{
     $("note").hidden=true;
@@ -550,21 +587,25 @@ function chip(text,cls){$("chip").className="chip "+(cls||"");$("chip").querySel
 let tt;function toast(t){const el=$("toast");el.textContent=t;el.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>el.classList.remove("show"),3600)}
 function trackStatus(){
   if(manual||!me){return}
+  if(meAcc>WEAK_GPS_M){chip(`Weak GPS signal (±${Math.round(meAcc)} m)`,"warn");return}
+  if(arrivedAt){chip("You’ve arrived","live");return}
   const s=snap(me),off=s?s.d*mpp():0;
   if(off>OFF_PATH_M)chip(`Off the path by ${fmtM(off)} — head to the nearest road`,"bad");
-  else chip(sel?"On track":"Live location","live");
+  else chip(sel&&lastR?`On track · ${Math.max(1,Math.round(lastR.len*mpp()/WALK/60))} min to go`:"Live location","live");
 }
 
 /* ===================== location & compass ===================== */
-function setMe(pt,acc){me=pt;meAcc=acc||0;drawMe();if(sel)update(false);if(tab==="pl")renderList()}
+function setMe(pt,acc){me=pt;meAcc=acc||0;checkArrival();drawMe();if(follow&&!manual)keepInView();if(sel)update(false);if(tab==="pl")renderList()}
 function startGPS(){
   if(!FIT){chip("Tap the pin button, then your spot","warn");return}
+  if(!window.isSecureContext){chip("Live location needs an https link — tap your spot","warn");return}
   if(!("geolocation" in navigator)){chip("No GPS — tap your spot","warn");return}
   try{navigator.geolocation.watchPosition(p=>{
       const px=project([p.coords.latitude,p.coords.longitude]);gpsFix={px,acc:p.coords.accuracy,ll:[p.coords.latitude,p.coords.longitude]};
       if(p.coords.heading!=null&&!isNaN(p.coords.heading)&&p.coords.speed>0.7&&!compassOn)heading=p.coords.heading;
       if(px[0]<0||px[1]<0||px[0]>1932||px[1]>1932){chip("You’re off campus","warn");return}
-      if(!manual){setMe(px,p.coords.accuracy);trackStatus()}
+      if(!manual){setMe(px,p.coords.accuracy);trackStatus();
+        if(firstFix){firstFix=false;if(sel&&lastR)fitTo([...lastR.pts,me]);else centerOn(me,900)}}
     },()=>chip("Location off — tap your spot","warn"),{enableHighAccuracy:true,maximumAge:3000,timeout:20000})}
   catch(e){chip("Location blocked — tap your spot","warn")}
 }
@@ -576,13 +617,13 @@ function startCompass(){
     if(D&&typeof D.requestPermission==="function"){D.requestPermission().then(r=>{if(r==="granted")addEventListener("deviceorientation",onOri)}).catch(()=>{})}
     else{addEventListener("deviceorientationabsolute",onOri);addEventListener("deviceorientation",onOri)}}catch(e){}
 }
-$("btnMe").onclick=()=>{startCompass();if(gpsFix){manual=false;setMe(gpsFix.px,gpsFix.acc);trackStatus()}
-  if(me){const w=Math.min(VB.w,700);VB.h*=w/VB.w;VB.w=w;VB.x=me[0]-w/2;VB.y=me[1]-VB.h/2;applyVB()}
+$("btnMe").onclick=()=>{startCompass();follow=true;if(gpsFix){manual=false;setMe(gpsFix.px,gpsFix.acc);trackStatus()}
+  if(me){centerOn(me);toast(gpsFix&&!manual?"Following you — drag the map to stop":"Showing your spot")}
   else{mode="set";$("btnSet").classList.add("on");svg.classList.add("pick");toast("Tap where you are on the map")}};
 $("btnSet").onclick=()=>{mode=mode==="set"?"":"set";$("btnSet").classList.toggle("on",mode==="set");svg.classList.toggle("pick",mode==="set");if(mode==="set")toast("Tap where you are on the map")};
 $("zIn").onclick=()=>zoomAt(1/1.4,VB.x+VB.w/2,VB.y+VB.h/2);$("zOut").onclick=()=>zoomAt(1.4,VB.x+VB.w/2,VB.y+VB.h/2);
 
-gestures(svg,VB,applyVB,(pt,target)=>{
+gestures(svg,VB,()=>{follow=false;applyVB()},(pt,target)=>{
   if(document.body.classList.contains("insetup")){pickM=pt.map(Math.round);drawCal();return}
   if(mode==="set"){manual=true;setMe(pt,0);mode="";$("btnSet").classList.remove("on");svg.classList.remove("pick");chip("Spot set by hand","warn");toast("Got it. Pick a session to see the way.");renderList();return}
   const pin=target.closest&&target.closest(".pin");if(pin)select(pin.dataset.v,false);

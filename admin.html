@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Event admin · campus map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* Organiser back office for the campus map: same pylon red, saffron and Archivo as the attendee page. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141112);--ink:light-dark(#1b1416,#f3eeee);--mute:light-dark(#6b6062,#a99fa1);--line:light-dark(#ece6e6,#2b2426);--card:light-dark(#faf7f7,#1d1819);--field:light-dark(#ffffff,#141112);--red:#c8102e;--sun:#f5b800;--blue:#1769e0;--warnbg:light-dark(#fff4cc,#3a3010);--errbg:light-dark(#fde8ec,#3a1219)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Archivo,system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.top{display:flex;align-items:center;gap:12px;padding:10px max(2vw,14px);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5;flex-wrap:wrap}
+.mark{width:34px;height:34px;flex:none}
+.top h1{margin:0;font-size:19px;font-weight:800;line-height:1.1}
+.top small{display:block;color:var(--mute);font-size:13px}
+.acts{margin-inline-start:auto;display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:42px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:700;white-space:nowrap}
+.btn.p{background:var(--red);border-color:var(--red);color:#fff}
+.btn.sm{min-height:34px;padding:0 10px;font-size:14px}
+.btn.del{color:var(--red)}
+.btn:disabled{opacity:.45;cursor:default}
+
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,44%);align-items:start}
+.left{padding:12px max(2vw,14px) 60px}
+.right{position:sticky;top:61px;height:calc(100vh - 61px);border-inline-start:1px solid var(--line)}
+@media(max-width:900px){.wrap{display:block}.right{position:relative;top:0;height:70vh;border:0;border-top:1px solid var(--line)}}
+
+.state{padding:10px 14px;border-radius:12px;font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--card)}
+.state.dirty{background:var(--warnbg)}
+.state b{font-weight:800}
+.state .sp{margin-inline-start:auto;display:flex;gap:8px;flex-wrap:wrap}
+.help{font-size:14px;color:var(--mute);margin:10px 2px 0}
+
+.tabs{display:flex;gap:6px;margin:14px 0 10px}
+.tabs button{flex:1;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:700}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs .n{display:inline-block;min-width:20px;padding:0 6px;margin-inline-start:6px;border-radius:99px;background:var(--red);color:#fff;font-size:12px;line-height:20px}
+
+.checks{margin:0 0 12px;padding:0;list-style:none;display:grid;gap:6px}
+.checks li button{width:100%;text-align:start;border:0;border-radius:10px;padding:8px 12px;font-size:14px;background:var(--warnbg)}
+.checks li.err button{background:var(--errbg)}
+.checks li b{font-weight:800;margin-inline-end:6px}
+.ok{font-size:14px;color:var(--mute);margin:0 2px 12px}
+
+.list{display:grid;gap:8px}
+.card{border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+.card[open]{box-shadow:0 2px 14px #0000001a}
+.card.sel{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue)}
+.card summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:96px minmax(0,1fr);gap:2px 12px;padding:12px 14px;align-items:baseline}
+.card summary::-webkit-details-marker{display:none}
+.card .tm{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.card .tm small{display:block;font-weight:500;color:var(--mute);font-size:12px}
+.card .ti{font-weight:700;font-size:16px}
+.card .mu{grid-column:2;font-size:14px;color:var(--mute)}
+.body{padding:4px 14px 14px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.body .w2{grid-column:span 2}.body .w4{grid-column:1/-1}
+@media(max-width:560px){.body{grid-template-columns:repeat(2,minmax(0,1fr))}.body .w2{grid-column:1/-1}}
+label.f{display:grid;gap:4px;font-size:13px;font-weight:700;color:var(--mute)}
+label.f input,label.f select,label.f textarea{font-size:15px;font-weight:500;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:42px;width:100%}
+label.f textarea{min-height:96px;resize:vertical;line-height:1.4}
+label.f small{font-weight:500}
+label.chk{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:600}
+label.chk input{width:20px;height:20px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row.end{grid-column:1/-1;justify-content:flex-end}
+.pinrow{grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px;background:var(--card);border-radius:10px;padding:8px 10px}
+.add{margin-top:10px}
+
+.mapwrap{position:relative;height:100%;overflow:hidden;background:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
+.mapwrap svg{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+.mapwrap.placing svg{cursor:crosshair}
+.mctl{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:8px}
+.mctl button{width:44px;height:44px;border-radius:12px;border:1px solid #e2dada;background:#fff;color:#1b1416;font-size:22px;font-weight:600;box-shadow:0 2px 8px #0002}
+.banner{position:absolute;left:12px;right:68px;top:12px;background:#1b1416;color:#fff;border-radius:12px;padding:10px 12px;font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.banner[hidden]{display:none}
+.banner button{margin-inline-start:auto;border:0;border-radius:8px;background:#fff;color:#1b1416;font-weight:700;min-height:34px;padding:0 10px}
+.pin{cursor:pointer}
+.pin text{font:800 11px Archivo,sans-serif;fill:#fff;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1b1416;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;max-width:calc(100% - 32px);text-align:center;box-shadow:0 6px 20px #0004;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<header class="top">
+  <svg class="mark" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#c8102e"/><path d="M17 7c-4.4 0-8 3.4-8 7.8 0 5.6 8 12.2 8 12.2s8-6.6 8-12.2C25 10.4 21.4 7 17 7z" fill="#fff"/><circle cx="17" cy="15" r="3.2" fill="#f5b800"/></svg>
+  <div><h1>Event admin</h1><small id="hdrName"></small></div>
+  <div class="acts">
+    <button class="btn" id="bPreview">Preview map</button>
+    <button class="btn p" id="bDownload">Download event-data.js</button>
+  </div>
+</header>
+
+<div class="wrap">
+<main class="left">
+  <div class="state" id="state" role="status"></div>
+  <p class="help">Changes save on this device as you type. Attendees see them only after you download <b>event-data.js</b> and upload it to the website, in place of the old file next to the map page.</p>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" data-t="sessions">Sessions</button>
+    <button role="tab" data-t="venues">Venues</button>
+    <button role="tab" data-t="buildings">Buildings</button>
+    <button role="tab" data-t="event">Event</button>
+  </div>
+  <ul class="checks" id="checks"></ul>
+  <div id="pane"></div>
+</main>
+
+<aside class="right">
+  <div class="mapwrap" id="mapwrap">
+    <svg id="map" viewBox="100 150 1730 1640" aria-label="Campus map: tap a pin to edit that venue">
+      <image href="map.webp" x="0" y="0" width="1932" height="1932"/>
+      <g id="gAreas"></g><g id="gPins"></g>
+    </svg>
+    <div class="banner" id="banner" hidden><span id="bannerT"></span><button id="bannerX">Cancel</button></div>
+    <div class="mctl"><button id="zIn" aria-label="Zoom in">+</button><button id="zOut" aria-label="Zoom out">−</button></div>
+  </div>
+</aside>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<input type="file" id="fileIn" accept=".js,.json,text/javascript,application/json" hidden>
+
+<script src="event-data.js"></script>
+<script>
+{
+const KEY="isbmap.draft";       // the map page reads this key when opened with ?preview
+const MPP=0.62, WALK=1.25;      // metres per map pixel, walking metres per second (same as the map page)
+const FLOORS=["Ground floor","1st floor","2nd floor","3rd floor","Basement","Outdoors","Open air"];
+
+const clone=o=>JSON.parse(JSON.stringify(o));
+const $=id=>document.getElementById(id);
+const norm=d=>{d=d&&typeof d==="object"?d:{};d.name??="";d.subtitle??="";d.date??="";d.note??="";d.buildings??={};d.venues=Array.isArray(d.venues)?d.venues:[];d.sessions=Array.isArray(d.sessions)?d.sessions:[];return d};
+const PUB=norm(window.EVENT_DATA?clone(window.EVENT_DATA):{});
+let D;try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+D=norm(D||clone(PUB));
+let tab="sessions",placing=null,drawing=null,selV=null,selB=null;
+const openS=new Set();
+
+/* ---------- helpers ---------- */
+function h(tag,attrs,...kids){const el=document.createElement(tag);
+  for(const[k,v]of Object.entries(attrs||{})){if(v==null||v===false)continue;if(k==="on")for(const[e,f]of Object.entries(v))el.addEventListener(e,f);else if(k==="cls")el.className=v;else if(k in el&&!["list","for"].includes(k))el[k]=v;else el.setAttribute(k,v===true?"":v)}
+  for(const c of kids.flat())if(c!=null&&c!==false)el.append(c.nodeType?c:String(c));return el}
+const slug=s=>String(s||"").toLowerCase().normalize("NFKD").replace(/[^\w\s-]/g,"").trim().replace(/[\s_]+/g,"-").replace(/-+/g,"-").slice(0,40);
+const uniq=(base,taken)=>{base=base||"item";let id=base,n=2;while(taken.has(id))id=`${base}-${n++}`;return id};
+const mins=t=>{const[a,b]=String(t).split(":").map(Number);return a*60+b};
+const vById=id=>D.venues.find(v=>v.id===id);
+const vLabel=v=>v?`${v.code?v.code+" · ":""}${v.name||"Unnamed venue"}`:"";
+const dayOf=s=>s.date||D.date||"";
+const fmtDay=d=>d?new Date(d+"T00:00:00").toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"}):"";
+let tt;function toast(t){const el=$("toast");el.textContent=t;el.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>el.classList.remove("show"),3600)}
+
+/* ---------- storage & export ---------- */
+function ensureIds(){const taken=new Set();for(const s of D.sessions){if(s.id&&!taken.has(s.id)){taken.add(s.id);continue}s.id=uniq(slug(s.title)||"session",taken);taken.add(s.id)}}
+function clean(){const o=clone(D);
+  const pick=(x,keys)=>{const r={};for(const k of keys){const v=x[k];if(v==null||v===""||v===false||(Array.isArray(v)&&!v.length))continue;r[k]=v}return r};
+  o.sessions=[...o.sessions].sort((a,b)=>(dayOf(a)+a.s).localeCompare(dayOf(b)+b.s)).map(s=>pick(s,["id","date","s","e","title","v","floor","room","inside"]));
+  o.buildings=Object.fromEntries(Object.entries(o.buildings).map(([k,b])=>[k,pick(b,["name","area"])]));
+  o.venues=o.venues.map(v=>pick(v,["id","code","name","pin","doors","b","floor","inside","hidden"]));
+  return {name:o.name,subtitle:o.subtitle,date:o.date,note:o.note,buildings:o.buildings,venues:o.venues,sessions:o.sessions}}
+const fileText=()=>`/* Event details for the campus map: name, dates, sessions and venues.\n   Edit with admin.html, then upload the downloaded file in place of this one. */\nwindow.EVENT_DATA = ${JSON.stringify(clean(),null,1)};\n`;
+const PUBTXT=(()=>{const k=D;D=norm(clone(PUB));const r=JSON.stringify(clean());D=k;return r})();
+const same=()=>JSON.stringify(clean())===PUBTXT;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){toast("Couldn’t save on this device — download the file to keep your changes")}renderState();renderChecks();drawPins();$("hdrName").textContent=D.name||"Untitled event"}
+
+$("bDownload").onclick=()=>{ensureIds();const errs=checks().filter(c=>c.lvl==="err").length;
+  const a=h("a",{href:URL.createObjectURL(new Blob([fileText()],{type:"text/javascript"})),download:"event-data.js"});document.body.append(a);a.click();a.remove();
+  save();toast(errs?`Downloaded, but ${errs} problem${errs>1?"s":""} still need fixing (see the list)`:"Downloaded. Upload it next to the map page to publish.")};
+$("bPreview").onclick=()=>{ensureIds();save();window.open("index.html?preview","_blank")};
+$("fileIn").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const t=await f.text(),j=JSON.parse(t.slice(t.indexOf("{"),t.lastIndexOf("}")+1));
+  if(!j||!Array.isArray(j.sessions)||!Array.isArray(j.venues))throw 0;D=norm(j);openS.clear();save();render();toast(`Loaded ${f.name}`)}catch(_){toast("That file isn’t an event-data.js file")}e.target.value=""};
+
+/* ---------- status strip ---------- */
+function renderState(){const el=$("state"),dirty=!same();el.className="state"+(dirty?" dirty":"");el.replaceChildren(
+  dirty?h("span",{},h("b",{},"Not published yet. "),"You have changes on this device that the website doesn’t have."):h("span",{},h("b",{},"Up to date. "),"This matches the event-data.js on the website."),
+  h("span",{cls:"sp"},
+    h("button",{cls:"btn sm",on:{click:()=>$("fileIn").click()}},"Load a file…"),
+    dirty&&h("button",{cls:"btn sm del",on:{click:()=>{if(confirm("Throw away the changes on this device and go back to the published version?")){D=norm(clone(PUB));openS.clear();save();render()}}}},"Discard changes")))}
+
+/* ---------- checks ---------- */
+function walkMin(a,b){return Math.ceil(Math.hypot(a.pin[0]-b.pin[0],a.pin[1]-b.pin[1])*1.4*MPP/WALK/60)}
+function checks(){const out=[],add=(lvl,msg,ref)=>out.push({lvl,msg,ref});
+  if(!D.name.trim())add("err","The event has no name","event");
+  if(D.date&&!/^\d{4}-\d{2}-\d{2}$/.test(D.date))add("err","The event date isn’t a valid date","event");
+  const ids=new Map();
+  for(const s of D.sessions){const nm=s.title?.trim()?`“${s.title.trim()}”`:"A session";const v=vById(s.v);
+    if(!s.title?.trim())add("err","A session has no title",s);
+    if(!v)add("err",`${nm} has no venue`,s);else if(v.hidden)add("err",`${nm} is at ${v.name}, which is hidden from the map`,s);
+    if(!s.s||!s.e)add("err",`${nm} needs a start and an end time`,s);else if(mins(s.e)<=mins(s.s))add("err",`${nm} ends before it starts`,s);
+    if(s.id){if(ids.has(s.id))add("err",`${nm} has the same link name as another session (${s.id})`,s);ids.set(s.id,s)}
+    if(v&&!s.floor&&!s.room&&!(s.inside||[]).length&&!v.floor&&!(v.inside||[]).length)add("warn",`${nm} has no floor, room or directions inside the building`,s)}
+  const ok=D.sessions.filter(s=>s.s&&s.e&&mins(s.e)>mins(s.s)&&vById(s.v)?.pin);
+  ok.forEach((a,i)=>ok.forEach((b,j)=>{if(a===b||dayOf(a)!==dayOf(b))return;
+    if(a.v===b.v){if(i<j&&mins(a.s)<mins(b.e)&&mins(b.s)<mins(a.e))add("warn",`“${a.title}” and “${b.title}” overlap in ${vById(a.v).name}`,b);return}
+    const gap=mins(b.s)-mins(a.e);if(gap<0)return;const w=walkMin(vById(a.v),vById(b.v));
+    if(gap<w)add("warn",`“${a.title}” ends ${a.e} at ${vById(a.v).name}; “${b.title}” starts ${b.s} at ${vById(b.v).name}. That’s about a ${w} min walk, with ${gap?gap+" min":"no time"} between`,b)}));
+  for(const v of D.venues){if(v.hidden)continue;
+    if(!Array.isArray(v.pin))add("err",`${v.name||"A venue"} isn’t placed on the map`,v);
+    if(!v.name?.trim())add("err","A venue has no name",v);
+    if(!v.code?.trim())add("warn",`${v.name||"A venue"} has no short code for its map pin`,v);
+    if(v.b&&!D.buildings[v.b])add("err",`${v.name||"A venue"} is set inside a building that no longer exists`,v)}
+  for(const b of Object.values(D.buildings)){
+    if(!b.name?.trim())add("err","A building has no name",b);
+    if(!okArea(b.area))add("warn",`${b.name||"A building"} has no area on the map, so people only count as arrived at its venue pins`,b);
+    else if(!D.venues.some(v=>v.b===bId(b)&&!v.hidden))add("warn",`${b.name||"A building"} has no venues inside it`,b)}
+  return out}
+function renderChecks(){const L=checks(),el=$("checks");
+  const ne=L.filter(c=>c.lvl==="err").length;
+  document.querySelectorAll(".tabs button").forEach(b=>{b.setAttribute("aria-selected",b.dataset.t===tab);const n=L.filter(c=>c.lvl==="err"&&(b.dataset.t==="event"?c.ref==="event":b.dataset.t==="sessions"?D.sessions.includes(c.ref):b.dataset.t==="buildings"?Object.values(D.buildings).includes(c.ref):D.venues.includes(c.ref))).length;
+    b.replaceChildren({sessions:"Sessions",venues:"Venues",buildings:"Buildings",event:"Event"}[b.dataset.t],n?h("span",{cls:"n","aria-label":`${n} problems`},n):"")});
+  el.replaceChildren(...L.slice(0,12).map(c=>h("li",{cls:c.lvl},h("button",{on:{click:()=>goTo(c.ref)}},h("b",{},c.lvl==="err"?"Fix:":"Check:"),c.msg))));
+  if(L.length>12)el.append(h("li",{cls:"warn"},h("button",{disabled:true},`…and ${L.length-12} more`)));
+  if(!L.length)el.replaceChildren(h("p",{cls:"ok"},"No problems found."));
+  return ne}
+function goTo(ref){if(ref==="event")tab="event";else if(D.sessions.includes(ref)){tab="sessions";openS.add(ref)}else if(D.venues.includes(ref)){tab="venues";openS.add(ref);selV=ref}else if(Object.values(D.buildings).includes(ref)){tab="buildings";openS.add(ref);selB=ref}
+  render();const el=document.querySelector(`[data-key="${CSS.escape(keyOf(ref))}"]`);if(el)el.scrollIntoView({behavior:"smooth",block:"center"})}
+const keys=new WeakMap();let kn=0;const keyOf=o=>typeof o==="string"?o:(keys.has(o)||keys.set(o,"k"+(++kn)),keys.get(o));
+
+/* ---------- form fields ---------- */
+function fld(label,input,cls,hint){return h("label",{cls:"f "+(cls||"")},label,hint?h("small",{},hint):null,input)}
+function txt(o,k,after,attrs){return h("input",{type:"text",value:o[k]||"",...attrs,on:{input:e=>{o[k]=e.target.value;save();after&&after()}}})}
+function lines(o,k,after,ph){return h("textarea",{value:(o[k]||[]).join("\n"),placeholder:ph||"",on:{input:e=>{o[k]=e.target.value.split("\n").map(t=>t.trim()).filter(Boolean);save();after&&after()}}})}
+function floorIn(o,after){const id="floors";if(!$(id))document.body.append(h("datalist",{id},...FLOORS.map(f=>h("option",{value:f}))));
+  const el=txt(o,"floor",after,{placeholder:"e.g. Ground floor"});el.setAttribute("list",id);return el}
+
+/* ---------- sessions ---------- */
+function sessSummary(s){const v=vById(s.v),d=dayOf(s);
+  return [h("span",{cls:"tm"},`${s.s||"--:--"}–${s.e||"--:--"}`,d&&D.date!==d||s.date?h("small",{},fmtDay(d)):null),h("span",{cls:"ti"},s.title||"New session"),h("span",{cls:"mu"},[v?vLabel(v):"No venue yet",s.floor,s.room!==v?.name&&s.room].filter(Boolean).join(" · "))]}
+function sessCard(s){
+  const sum=h("summary",{},...sessSummary(s)),upd=()=>sum.replaceChildren(...sessSummary(s));
+  const vSel=h("select",{on:{change:e=>{s.v=e.target.value;save();upd();drawPins()}}},h("option",{value:""},"Choose a venue…"),
+    ...D.venues.filter(v=>!v.hidden||v.id===s.v).slice().sort((a,b)=>vLabel(a).localeCompare(vLabel(b),undefined,{numeric:true})).map(v=>h("option",{value:v.id,selected:v.id===s.v},vLabel(v))));
+  const reSort=()=>{save();render()};
+  const tIn=k=>h("input",{type:"time",value:s[k]||"",on:{input:e=>{s[k]=e.target.value;save();upd()},change:reSort}});
+  const det=h("details",{cls:"card",open:openS.has(s),"data-key":keyOf(s),on:{toggle:()=>det.open?openS.add(s):openS.delete(s)}},sum,
+    h("div",{cls:"body"},
+      fld("Title",txt(s,"title",upd,{placeholder:"e.g. Opening keynote"}),"w4"),
+      fld("Starts",tIn("s")),fld("Ends",tIn("e")),
+      fld("Date",h("input",{type:"date",value:s.date||"",on:{input:e=>{s.date=e.target.value;save();upd()},change:reSort}}),"w2",D.date?`Leave empty for the event date (${fmtDay(D.date)})`:"Leave empty to use the event date"),
+      fld("Venue",vSel,"w2"),
+      fld("Floor",floorIn(s,upd)),fld("Room",txt(s,"room",upd,{placeholder:"e.g. AC2 lecture hall"})),
+      fld("Directions inside the building",lines(s,"inside",null,"One step per line, e.g.\nUse the north-east entrance\nTake the stairs to the 1st floor\nAC2 is on your left"),"w4","Shown when someone arrives at the building"),
+      fld("Link name",txt(s,"id",null,{placeholder:"made from the title"}),"w2","Share index.html#link-name to open this session"),
+      h("div",{cls:"row end"},
+        h("button",{cls:"btn sm",on:{click:()=>{const c=clone(s);c.id="";c.title=(s.title||"Session")+" (copy)";D.sessions.splice(D.sessions.indexOf(s)+1,0,c);openS.add(c);save();render()}}},"Duplicate"),
+        h("button",{cls:"btn sm del",on:{click:()=>{if(confirm(`Delete “${s.title||"this session"}”?`)){D.sessions.splice(D.sessions.indexOf(s),1);save();render()}}}},"Delete session"))));
+  return det}
+function renderSessions(){const L=D.sessions.slice().sort((a,b)=>(dayOf(a)+(a.s||"99")).localeCompare(dayOf(b)+(b.s||"99")));
+  return [h("div",{cls:"list"},...L.map(sessCard)),
+    h("button",{cls:"btn p add",on:{click:()=>{const last=L[L.length-1],s={id:"",title:"",s:last?.e||"09:00",e:"",v:""};D.sessions.push(s);openS.add(s);save();render();
+      const el=document.querySelector(`[data-key="${keyOf(s)}"] input`);el&&el.focus()}}},"+ Add session")]}
+
+/* ---------- venues ---------- */
+function venSummary(v){const n=D.sessions.filter(s=>s.v===v.id).length;
+  return [h("span",{cls:"tm"},v.code||"—"),h("span",{cls:"ti"},v.name||"New venue"),h("span",{cls:"mu"},[v.b&&D.buildings[v.b]?`In ${D.buildings[v.b].name}`:"",n?`${n} session${n>1?"s":""}`:"No sessions",v.hidden?"Hidden from the map":"",!Array.isArray(v.pin)?"Not on the map yet":""].filter(Boolean).join(" · "))]}
+function venCard(v){
+  const sum=h("summary",{},...venSummary(v)),upd=()=>sum.replaceChildren(...venSummary(v));
+  const used=D.sessions.filter(s=>s.v===v.id).length;
+  const det=h("details",{cls:"card"+(selV===v?" sel":""),open:openS.has(v),"data-key":keyOf(v),on:{toggle:()=>{if(det.open){openS.add(v);selV=v;drawPins()}else openS.delete(v)}}},sum,
+    h("div",{cls:"body"},
+      fld("Name",txt(v,"name",upd,{placeholder:"e.g. AC2 lecture hall"}),"w2"),
+      fld("Pin code",txt(v,"code",()=>{upd();drawPins()},{placeholder:"e.g. AC2",maxLength:5}),"","Short label on the pin"),
+      fld("Inside building",h("select",{on:{change:e=>{const val=e.target.value;
+          if(val==="__new"){const b=newBuilding(prompt("Name of the new building (e.g. MOEC)")||"");if(!b){e.target.value=v.b||"";return}v.b=bId(b);save();tab="buildings";render();startDrawing(b);return}
+          v.b=val||undefined;save();upd();drawPins()}}},
+        h("option",{value:""},"None"),...Object.entries(D.buildings).map(([id,b])=>h("option",{value:id,selected:v.b===id},b.name||"Unnamed building")),h("option",{value:"__new"},"+ New building…"))),
+      fld("Usual floor",floorIn(v,upd),"w2","Used when a session doesn’t give one"),
+      h("label",{cls:"chk w2"},h("input",{type:"checkbox",checked:!!v.hidden,on:{change:e=>{v.hidden=e.target.checked||undefined;save();upd()}}}),"Hide from the map"),
+      fld("Usual directions inside",lines(v,"inside",null,"One step per line"),"w4","Used when a session doesn’t give its own"),
+      h("div",{cls:"pinrow"},Array.isArray(v.pin)?`Pin at x ${v.pin[0]}, y ${v.pin[1]}`:"Not placed on the map yet",
+        h("button",{cls:"btn sm",on:{click:()=>startPlacing(v)}},Array.isArray(v.pin)?"Move pin":"Place on map")),
+      h("div",{cls:"row end"},
+        h("button",{cls:"btn sm del",disabled:!!used,title:used?"Move its sessions to another venue first":"",on:{click:()=>{if(confirm(`Delete ${v.name||"this venue"}?`)){D.venues.splice(D.venues.indexOf(v),1);if(selV===v)selV=null;save();render()}}}},used?`Used by ${used} session${used>1?"s":""}`:"Delete venue"))));
+  return det}
+function renderVenues(){const L=D.venues.slice().sort((a,b)=>vLabel(a).localeCompare(vLabel(b),undefined,{numeric:true}));
+  return [h("p",{cls:"help",style:"margin:0 2px 10px"},"Tap a pin on the map to open that venue. Routes to a venue you add go to the nearest road on the map."),
+    h("div",{cls:"list"},...L.map(venCard)),
+    h("button",{cls:"btn p add",on:{click:()=>{const v={id:uniq("venue",new Set(D.venues.map(x=>x.id))),code:"",name:""};D.venues.push(v);openS.add(v);selV=v;save();render();startPlacing(v)}}},"+ Add venue")]}
+
+/* ---------- buildings ---------- */
+const okArea=a=>Array.isArray(a)&&a.length===4&&a.every(Number.isFinite)&&a[2]>a[0]&&a[3]>a[1];
+const bId=b=>Object.keys(D.buildings).find(k=>D.buildings[k]===b);
+function newBuilding(name){name=name.trim();if(!name)return null;const id=uniq(slug(name)||"building",new Set(Object.keys(D.buildings)));const b={name};D.buildings[id]=b;openS.add(b);selB=b;return b}
+function bldSummary(b){const id=bId(b),inV=D.venues.filter(v=>v.b===id);
+  return [h("span",{cls:"tm"},`${inV.length} venue${inV.length===1?"":"s"}`),h("span",{cls:"ti"},b.name||"New building"),h("span",{cls:"mu"},[okArea(b.area)?"Area drawn":"No area on the map yet",inV.map(v=>v.code||v.name).join(", ")].filter(Boolean).join(" · "))]}
+function bldCard(b){
+  const id=bId(b),sum=h("summary",{},...bldSummary(b)),upd=()=>{sum.replaceChildren(...bldSummary(b));drawPins()};
+  const inV=D.venues.filter(v=>v.b===id),free=D.venues.filter(v=>!v.b&&!v.hidden);
+  const det=h("details",{cls:"card"+(selB===b?" sel":""),open:openS.has(b),"data-key":keyOf(b),on:{toggle:()=>{if(det.open){openS.add(b);selB=b;drawPins()}else openS.delete(b)}}},sum,
+    h("div",{cls:"body"},
+      fld("Building name",txt(b,"name",upd,{placeholder:"e.g. Motilal Oswal Executive Centre"}),"w4"),
+      h("div",{cls:"pinrow"},okArea(b.area)?"Area drawn on the map. Anyone inside it counts as arrived.":"No area yet. Draw a box around the building so arrival works anywhere inside it.",
+        h("button",{cls:"btn sm",on:{click:()=>startDrawing(b)}},okArea(b.area)?"Redraw area":"Draw area on map")),
+      h("div",{cls:"w4"},h("label",{cls:"f"},"Venues inside",
+        inV.length?h("div",{cls:"row"},...inV.map(v=>h("button",{cls:"btn sm",title:"Take this venue out of the building",on:{click:()=>{delete v.b;save();render()}}},`${v.code||v.name} ✕`))):h("small",{},"None yet"),
+        h("div",{cls:"row"},h("button",{cls:"btn sm p",on:{click:()=>newVenueIn(b)}},"+ New venue in this building")),
+        free.length?h("select",{on:{change:e=>{const v=vById(e.target.value);if(v){v.b=id;save();render()}}}},h("option",{value:""},"Or move an existing venue in…"),...free.sort((a,c)=>vLabel(a).localeCompare(vLabel(c),undefined,{numeric:true})).map(v=>h("option",{value:v.id},vLabel(v)))):null)),
+      h("div",{cls:"row end"},
+        h("button",{cls:"btn sm del",on:{click:()=>{if(confirm(`Delete ${b.name||"this building"}?${inV.length?` Its ${inV.length} venue${inV.length>1?"s stay":" stays"} on the map, just not inside a building.`:""}`)){for(const v of inV)delete v.b;delete D.buildings[id];if(selB===b)selB=null;save();render()}}}},"Delete building"))));
+  return det}
+const autoCode=n=>n.split(/[\s\-–]+/).filter(Boolean).map(w=>/^\d+$/.test(w)?w:w[0]).join("").toUpperCase().slice(0,5);
+function newVenueIn(b){const name=(prompt(`Name of the new venue inside ${b.name||"this building"} (e.g. Hall 1)`)||"").trim();if(!name)return;
+  const v={id:uniq(slug(name)||"venue",new Set(D.venues.map(x=>x.id))),code:autoCode(name),name,b:bId(b)};
+  D.venues.push(v);openS.add(v);selV=v;tab="venues";save();render();startPlacing(v);
+  const el=document.querySelector(`[data-key="${keyOf(v)}"]`);if(el&&innerWidth>900)el.scrollIntoView({block:"center"})}
+function renderBuildings(){const L=Object.values(D.buildings).sort((a,b)=>(a.name||"").localeCompare(b.name||""));
+  return [h("p",{cls:"help",style:"margin:0 2px 10px"},"A building groups venues that share one entrance area, like the halls in the Academic Centre. When someone with a session there walks into the area, they get the floor, room and directions inside."),
+    h("div",{cls:"list"},...L.map(bldCard)),
+    h("button",{cls:"btn p add",on:{click:()=>{const b=newBuilding(prompt("Name of the new building (e.g. MOEC)")||"");if(!b)return;save();render();startDrawing(b)}}},"+ Add building")]}
+
+/* ---------- event ---------- */
+function renderEvent(){return [h("div",{cls:"card",style:"padding:6px 0"},h("div",{cls:"body"},
+  fld("Event name",txt(D,"name",null,{placeholder:"e.g. Forest Futures Summit"}),"w4"),
+  fld("Line under the name",txt(D,"subtitle",null,{placeholder:"e.g. ISB Hyderabad · campus map"}),"w4"),
+  fld("Event date",h("input",{type:"date",value:D.date||"",on:{input:e=>{D.date=e.target.value;save()},change:()=>{save();render()}}}),"w2","Sessions use this unless they set their own. Empty = every day (for testing)"),
+  fld("Note above the schedule",txt(D,"note",null,{placeholder:"e.g. Times may change; check back here"}),"w4","Leave empty to show nothing")))]}
+
+/* ---------- render ---------- */
+function render(){const L=tab==="sessions"?renderSessions():tab==="venues"?renderVenues():tab==="buildings"?renderBuildings():renderEvent();$("pane").replaceChildren(...L);renderChecks();renderState();drawPins();$("hdrName").textContent=D.name||"Untitled event"}
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
+
+/* ---------- map ---------- */
+const svg=$("map"),V={x:100,y:150,w:1730,h:1640};
+const apply=()=>{svg.setAttribute("viewBox",`${V.x} ${V.y} ${V.w} ${V.h}`);drawPins()};
+function toSvg(cx,cy){const p=svg.createSVGPoint();p.x=cx;p.y=cy;return p.matrixTransform(svg.getScreenCTM().inverse())}
+function zoom(f,cx,cy){const nw=Math.max(240,Math.min(2200,V.w*f));f=nw/V.w;V.x=cx-(cx-V.x)*f;V.y=cy-(cy-V.y)*f;V.w*=f;V.h*=f;apply()}
+function drawPins(){const s=V.w/(svg.clientWidth||800),NS="http://www.w3.org/2000/svg";
+  $("gAreas").replaceChildren(...Object.values(D.buildings).filter(b=>okArea(b.area)).map(b=>{const a=b.area,on=b===selB||(drawing&&drawing.b===b);
+    const g=document.createElementNS(NS,"g");g.setAttribute("class","pin");g.dataset.b=bId(b);
+    g.innerHTML=`<rect x="${a[0]}" y="${a[1]}" width="${a[2]-a[0]}" height="${a[3]-a[1]}" rx="${6*s}" fill="#1769e0" fill-opacity="${on?.18:.07}" stroke="#1769e0" stroke-width="${(on?3:1.5)*s}" stroke-dasharray="${on?"":6*s+" "+4*s}"/><text x="${a[0]+6*s}" y="${a[1]-7*s}" font-size="${13*s}" font-weight="800" fill="#1769e0" style="paint-order:stroke;stroke:#fff;stroke-width:${4*s}px"></text>`;
+    g.querySelector("text").textContent=b.name||"";return g}),
+    ...(drawing&&drawing.first?[(()=>{const c=document.createElementNS(NS,"circle");c.setAttribute("cx",drawing.first[0]);c.setAttribute("cy",drawing.first[1]);c.setAttribute("r",8*s);c.setAttribute("fill","#1769e0");c.setAttribute("stroke","#fff");c.setAttribute("stroke-width",3*s);return c})()]:[]));
+  $("gPins").replaceChildren(...D.venues.filter(v=>Array.isArray(v.pin)&&(!v.hidden||v===selV)).map(v=>{
+    const used=D.sessions.some(x=>x.v===v.id),fill=v===selV||v===placing?"#1769e0":used?"#c8102e":"#7a1222",code=v.code||"?",w=Math.max(26,code.length*8+12);
+    const g=document.createElementNS("http://www.w3.org/2000/svg","g");g.setAttribute("class","pin");g.dataset.id=v.id;g.setAttribute("transform",`translate(${v.pin[0]},${v.pin[1]}) scale(${s})`);
+    g.innerHTML=`<ellipse rx="6" ry="3" fill="#0004"/><path d="M0 0L-6 -11H6Z" fill="${fill}"/><rect x="${-w/2}" y="-34" width="${w}" height="24" rx="12" fill="${fill}" stroke="#fff" stroke-width="2.5" opacity="${v.hidden?.5:1}"/><text y="-22"></text>`;
+    g.querySelector("text").textContent=code;const t=document.createElementNS("http://www.w3.org/2000/svg","title");t.textContent=v.name||"";g.append(t);return g}))}
+function fitArea(a){const r=(svg.clientHeight||1)/(svg.clientWidth||1),cx=(a[0]+a[2])/2,cy=(a[1]+a[3])/2;V.w=Math.max(a[2]-a[0]+240,(a[3]-a[1]+240)/r);V.h=V.w*r;V.x=cx-V.w/2;V.y=cy-V.h/2;apply()}
+function startPlacing(v){const ba=v.b&&D.buildings[v.b]&&D.buildings[v.b].area;if(okArea(ba))fitArea(ba);placing=v;selV=v;$("mapwrap").classList.add("placing");$("banner").hidden=false;$("bannerT").textContent=`Tap the map where ${v.name||"the new venue"} is${v.b&&D.buildings[v.b]?` inside ${D.buildings[v.b].name}`:" (its entrance is best)"}`;drawPins();
+  if(innerWidth<=900)$("mapwrap").scrollIntoView({behavior:"smooth",block:"start"})}
+function stopPlacing(){placing=null;drawing=null;$("mapwrap").classList.remove("placing");$("banner").hidden=true;drawPins()}
+function startDrawing(b){stopPlacing();drawing={b,first:null};selB=b;$("mapwrap").classList.add("placing");$("banner").hidden=false;$("bannerT").textContent=`Tap one corner of ${b.name||"the building"}`;drawPins();
+  if(innerWidth<=900)$("mapwrap").scrollIntoView({behavior:"smooth",block:"start"})}
+$("bannerX").onclick=stopPlacing;
+$("zIn").onclick=()=>zoom(1/1.4,V.x+V.w/2,V.y+V.h/2);$("zOut").onclick=()=>zoom(1.4,V.x+V.w/2,V.y+V.h/2);
+{const ptrs=new Map();let last=null,tap=null;
+  svg.addEventListener("pointerdown",e=>{svg.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});last=null;tap=ptrs.size===1?{x:e.clientX,y:e.clientY,t:e.target}:null});
+  svg.addEventListener("pointermove",e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});const a=[...ptrs.values()],cx=a.reduce((s,p)=>s+p.x,0)/a.length,cy=a.reduce((s,p)=>s+p.y,0)/a.length,sp=a.length>1?Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y):0;
+    if(last&&last.n===a.length){const p0=toSvg(last.cx,last.cy),p1=toSvg(cx,cy);V.x-=p1.x-p0.x;V.y-=p1.y-p0.y;if(sp&&last.sp){const c=toSvg(cx,cy);zoom(last.sp/sp,c.x,c.y)}else apply()}
+    last={cx,cy,sp,n:a.length};if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>6)tap=null});
+  svg.addEventListener("pointerup",e=>{ptrs.delete(e.pointerId);last=null;if(tap&&!ptrs.size){const p=toSvg(e.clientX,e.clientY);onTap([Math.round(p.x),Math.round(p.y)],tap.t)}tap=null});
+  svg.addEventListener("pointercancel",e=>{ptrs.delete(e.pointerId);tap=null;last=null});
+  svg.addEventListener("wheel",e=>{e.preventDefault();const p=toSvg(e.clientX,e.clientY);zoom(Math.exp(e.deltaY*.0015),p.x,p.y)},{passive:false})}
+function onTap(pt,target){
+  if(drawing){const d=drawing;if(!d.first){d.first=pt;$("bannerT").textContent="Now tap the opposite corner";drawPins();return}
+    const a=[Math.min(d.first[0],pt[0]),Math.min(d.first[1],pt[1]),Math.max(d.first[0],pt[0]),Math.max(d.first[1],pt[1])];
+    if(a[2]-a[0]<12||a[3]-a[1]<12){d.first=null;$("bannerT").textContent="Too small. Tap one corner, then the opposite corner";drawPins();return}
+    d.b.area=a;stopPlacing();save();render();toast(`${d.b.name||"Building"} area saved`);return}
+  if(placing){const v=placing;v.pin=pt;delete v.doors;stopPlacing();save();render();toast(`${v.name||"Venue"} placed`);return}
+  const g=target.closest&&target.closest(".pin");if(!g)return;if(g.dataset.id){const v=vById(g.dataset.id);if(v)goTo(v)}else if(g.dataset.b&&D.buildings[g.dataset.b])goTo(D.buildings[g.dataset.b])}
+new ResizeObserver(drawPins).observe(svg);
+
+addEventListener("storage",e=>{if(e.key===KEY&&e.newValue){try{D=norm(JSON.parse(e.newValue));render()}catch(_){}}});
+render();
+if(!window.EVENT_DATA)toast("event-data.js wasn’t found next to this page — starting empty");
+}
+</script>
+</body>
+</html>
